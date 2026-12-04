@@ -80,8 +80,23 @@ export const storedFiles = pgTable("stored_files", {
   sizeBytes: text("size_bytes").notNull(),
   storageProvider: text("storage_provider").notNull().default("pending"),
   storageKey: text("storage_key"),
+  uploadSessionEncrypted: text("upload_session_encrypted"),
+  uploadOffset: text("upload_offset").notNull().default("0"),
   visibility: text("visibility").notNull().default("private"),
   expiresAt: timestamp("expires_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export const googleDriveConnections = pgTable("google_drive_connections", {
+  id: text("id").primaryKey().default("primary"),
+  ownerEmail: text("owner_email").notNull(),
+  refreshTokenEncrypted: text("refresh_token_encrypted"),
+  folderId: text("folder_id").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),

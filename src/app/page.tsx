@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import { authClient } from "@/lib/auth-client";
+import { getIceServers } from "@/lib/webrtc";
 
 type CallState = "idle" | "calling" | "joined" | "connected" | "ended";
 
@@ -69,10 +70,7 @@ export default function Home() {
 
   const createPeer = (code: string, role: "caller" | "callee") => {
     const peer = new RTCPeerConnection({
-      iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun.cloudflare.com:3478" },
-      ],
+      iceServers: getIceServers(),
     });
 
     peer.onicecandidate = async (event) => {

@@ -13,13 +13,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LIBRECORD - Llamadas privadas",
-  description: "Llamadas de voz directas con WebRTC y audio optimizado.",
+  title: "LIBRECORD",
+  description:
+    "Comunicación privada con llamadas WebRTC, archivos y salas Watch.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="es" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>{children}</body>
     </html>
   );

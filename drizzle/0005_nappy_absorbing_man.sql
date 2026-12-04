@@ -1,0 +1,1 @@
+ALTER TABLE "google_drive_connections" ALTER COLUMN "refresh_token_encrypted" DROP NOT NULL;

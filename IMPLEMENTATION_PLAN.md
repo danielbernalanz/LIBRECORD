@@ -95,11 +95,14 @@ registran como trabajo operativo y cada fase se valida antes de continuar.
 
 - Fundación: completada.
 - Identidad: completada.
-- Almacenamiento: métadatos y adaptador preparado.
+- Almacenamiento: adaptadores R2 y Google Drive; OAuth del propietario,
+  cargas reanudables y tokens cifrados implementados. Requiere configurar el
+  proveedor, aplicar la migración y autorizar la cuenta.
 - Transferencias: WebRTC P2P implementado.
 - Voz: WebRTC implementado.
 - Watch: salas y sincronización implementadas.
 - Navegador: navegación básica implementada.
 - Escritorio: shell Tauri preparado.
 - Tiempo real: implementación inicial por polling compatible con Vercel.
-- Calidad: CI y validaciones locales activas.
+- Calidad: CI, lint y build activos; falta validar los servicios externos con
+  credenciales y entorno de producción.

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { getIceServers } from "@/lib/webrtc";
 
 export default function TransferPage() {
   const [code, setCode] = useState("");
@@ -39,10 +40,7 @@ export default function TransferPage() {
 
   const setupPeer = (transferCode: string, role: "sender" | "receiver") => {
     const peer = new RTCPeerConnection({
-      iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun.cloudflare.com:3478" },
-      ],
+      iceServers: getIceServers(),
     });
     peer.onicecandidate = (event) => {
       if (!event.candidate) return;

@@ -29,6 +29,27 @@
       "when": 1796394041517,
       "tag": "0003_cultured_payback",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796400284658,
+      "tag": "0004_clumsy_puppet_master",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796400393881,
+      "tag": "0005_nappy_absorbing_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796400631436,
+      "tag": "0006_square_bill_hollister",
+      "breakpoints": true
     }
   ]
 }

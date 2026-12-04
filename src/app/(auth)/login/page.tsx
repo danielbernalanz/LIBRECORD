@@ -35,7 +35,8 @@ export default function LoginPage() {
       if (response.error) {
         throw new Error(response.error.message || "No se pudo autenticar.");
       }
-      router.push("/");
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(next?.startsWith("/") ? next : "/");
       router.refresh();
     } catch (authError) {
       setError(

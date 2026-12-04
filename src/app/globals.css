@@ -307,6 +307,50 @@ input {
     cursor: pointer;
   }
 
+  .auth-card button.secondary {
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: white;
+    color: var(--ink);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .auth-card button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+
+  .drive-settings {
+    display: grid;
+    gap: 12px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+
+  .drive-settings h2 {
+    font-size: 16px;
+  }
+
+  .drive-settings p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .drive-connect {
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    color: white;
+    background: var(--violet);
+    font-weight: 800;
+    text-decoration: none;
+  }
+
   .auth-switch {
     border: 0;
     background: transparent;
@@ -380,6 +424,21 @@ input {
   .file-list article span {
     color: var(--muted);
     font-size: 12px;
+  }
+
+  .file-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .file-actions button {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: white;
+    padding: 7px 9px;
+    color: var(--ink);
+    cursor: pointer;
   }
 
   .progress-track {
