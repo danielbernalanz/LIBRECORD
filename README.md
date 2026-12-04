@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LIBRECORD
 
-## Getting Started
+Base web de llamadas de voz creada con Next.js, WebRTC y PostgreSQL mediante Neon.
 
-First, run the development server:
+## Plataformas necesarias
+
+1. **GitHub**: alojamiento y control de versiones del código.
+2. **Neon**: crea un proyecto PostgreSQL y copia la cadena de conexión.
+3. **Vercel**: despliegue de la aplicación web.
+
+No necesitas API de pago para probar la llamada dentro de la misma red. Fuera
+de ella puede requerirse un servicio TURN para superar firewalls o NAT.
+
+## Configuración de Neon
 
 ```bash
+cp .env.example .env.local
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Reemplaza `DATABASE_URL` en `.env.local` con la cadena de conexión de Neon:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require"
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Abre http://localhost:3000. Los navegadores exigen HTTPS o localhost para
+permitir el acceso al micrófono.
 
-## Learn More
+## Funcionamiento de la llamada
 
-To learn more about Next.js, take a look at the following resources:
+- El usuario crea una sala y comparte el código mostrado.
+- El otro usuario introduce el código y pulsa **Unirme**.
+- Las ofertas, respuestas y candidatos ICE se intercambian mediante Neon.
+- El navegador usa cancelación de eco, supresión de ruido y control automático
+  de ganancia.
+- El audio viaja directamente entre los navegadores mediante WebRTC.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+El sistema adjunto usa RNNoise nativo desde Python. RNNoise no se carga
+directamente en esta app web; para usar exactamente ese modelo habría que
+integrar una versión WebAssembly y mantener pruebas de compatibilidad.
