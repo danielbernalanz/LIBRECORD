@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type CallState = "idle" | "calling" | "joined" | "connected" | "ended";
 
@@ -9,6 +9,7 @@ export default function Home() {
   const [state, setState] = useState<CallState>("idle");
   const [error, setError] = useState("");
   const [muted, setMuted] = useState(false);
+  const [busy, setBusy] = useState(false);
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -29,23 +30,52 @@ export default function Home() {
   const getCall = async (code: string) => {
     const response = await fetch(
       `/api/calls?roomCode=${encodeURIComponent(code.toUpperCase())}`,
+      { cache: "no-store" },
     );
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "No se pudo leer la sala.");
     return data;
   };
 
-  const createPeer = (role: "caller" | "callee") => {
+  const stopPolling = () => {
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  };
+
+  const cleanupConnection = () => {
+    stopPolling();
+    peerRef.current?.close();
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    peerRef.current = null;
+    streamRef.current = null;
+    knownCandidatesRef.current.clear();
+  };
+
+  useEffect(
+    () => () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+      peerRef.current?.close();
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+    },
+    [],
+  );
+
+  const createPeer = (code: string, role: "caller" | "callee") => {
     const peer = new RTCPeerConnection({
-      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun.cloudflare.com:3478" },
+      ],
     });
 
     peer.onicecandidate = async (event) => {
-      if (!event.candidate || !roomCode) return;
+      if (!event.candidate) return;
       try {
         await postCall({
           action: "candidate",
-          roomCode: roomCode.toUpperCase(),
+          roomCode: code,
           role,
           candidate: event.candidate.candidate,
         });
@@ -62,8 +92,12 @@ export default function Home() {
 
     peer.onconnectionstatechange = () => {
       if (peer.connectionState === "connected") setState("connected");
-      if (peer.connectionState === "failed" || peer.connectionState === "disconnected") {
-        setError("Se perdió la conexión de la llamada.");
+      if (
+        peer.connectionState === "failed" ||
+        peer.connectionState === "closed"
+      ) {
+        setError("La llamada terminó o no pudo establecerse.");
+        if (peer.connectionState === "closed") setState("ended");
       }
     };
 
@@ -71,8 +105,8 @@ export default function Home() {
     return peer;
   };
 
-  const getMicrophone = async () => {
-    return navigator.mediaDevices.getUserMedia({
+  const getMicrophone = () =>
+    navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: true,
         noiseSuppression: true,
@@ -81,7 +115,6 @@ export default function Home() {
       },
       video: false,
     });
-  };
 
   const addCandidates = async (
     peer: RTCPeerConnection,
@@ -90,29 +123,35 @@ export default function Home() {
     for (const candidate of candidates) {
       if (knownCandidatesRef.current.has(candidate)) continue;
       knownCandidatesRef.current.add(candidate);
-      await peer.addIceCandidate({ candidate, sdpMid: "0", sdpMLineIndex: 0 });
+      await peer.addIceCandidate({
+        candidate,
+        sdpMid: "0",
+        sdpMLineIndex: 0,
+      });
     }
   };
 
+  const createRoomCode = () =>
+    crypto.randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase();
+
   const startCall = async () => {
     setError("");
+    setBusy(true);
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error("Este navegador no permite llamadas de audio.");
       }
 
-      const code =
-        roomCode.trim().toUpperCase() ||
-        Math.random().toString(36).slice(2, 8).toUpperCase();
+      const code = roomCode.trim().toUpperCase() || createRoomCode();
       setRoomCode(code);
       setState("calling");
 
+      await postCall({ action: "create", roomCode: code });
       const stream = await getMicrophone();
       streamRef.current = stream;
-      const peer = createPeer("caller");
+      const peer = createPeer(code, "caller");
       stream.getTracks().forEach((track) => peer.addTrack(track, stream));
 
-      await postCall({ action: "create", roomCode: code });
       const offer = await peer.createOffer();
       await peer.setLocalDescription(offer);
       await postCall({ action: "offer", roomCode: code, sdp: offer.sdp });
@@ -126,20 +165,21 @@ export default function Home() {
               sdp: room.answerSdp,
             });
           }
-          if (room.answerCandidates?.length) {
-            await addCandidates(peer, room.answerCandidates);
-          }
+          await addCandidates(peer, room.answerCandidates || []);
         } catch (pollError) {
           console.error(pollError);
         }
       }, 1000);
     } catch (startError) {
+      cleanupConnection();
       setError(
         startError instanceof Error
           ? startError.message
           : "No se pudo iniciar la llamada.",
       );
       setState("idle");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -151,14 +191,15 @@ export default function Home() {
       return;
     }
 
+    setBusy(true);
     try {
-      const stream = await getMicrophone();
-      streamRef.current = stream;
-      const peer = createPeer("callee");
-      stream.getTracks().forEach((track) => peer.addTrack(track, stream));
-
       const room = await getCall(code);
       if (!room.offerSdp) throw new Error("La sala aún no tiene una llamada.");
+
+      const stream = await getMicrophone();
+      streamRef.current = stream;
+      const peer = createPeer(code, "callee");
+      stream.getTracks().forEach((track) => peer.addTrack(track, stream));
 
       await peer.setRemoteDescription({ type: "offer", sdp: room.offerSdp });
       await addCandidates(peer, room.offerCandidates || []);
@@ -176,22 +217,28 @@ export default function Home() {
         }
       }, 1000);
     } catch (joinError) {
+      cleanupConnection();
       setError(
         joinError instanceof Error
           ? joinError.message
           : "No se pudo unir a la llamada.",
       );
       setState("idle");
+    } finally {
+      setBusy(false);
     }
   };
 
-  const endCall = () => {
-    if (pollRef.current) clearInterval(pollRef.current);
-    peerRef.current?.close();
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    peerRef.current = null;
-    streamRef.current = null;
-    knownCandidatesRef.current.clear();
+  const endCall = async () => {
+    const code = roomCode.trim().toUpperCase();
+    if (code) {
+      try {
+        await postCall({ action: "end", roomCode: code });
+      } catch (endError) {
+        console.error(endError);
+      }
+    }
+    cleanupConnection();
     setMuted(false);
     setState("ended");
   };
@@ -204,54 +251,104 @@ export default function Home() {
     setMuted(nextMuted);
   };
 
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(roomCode);
+    } catch {
+      setError("No se pudo copiar el código.");
+    }
+  };
+
+  const inCall = state === "calling" || state === "joined" || state === "connected";
+
   return (
-    <main style={{ maxWidth: 720, margin: "0 auto", padding: "4rem 1.5rem" }}>
-      <h1>LIBRECORD llamada</h1>
-      <p>
-        Supresión de ruido, cancelación de eco y ganancia automática del
-        navegador.
-      </p>
+    <main className="call-shell">
+      <section className="call-card" aria-labelledby="call-title">
+        <header className="brand">
+          <span className="brand-mark" aria-hidden="true">L</span>
+          <span>LIBRECORD</span>
+        </header>
 
-      <section style={{ display: "grid", gap: "1rem", marginTop: "2rem" }}>
-        <label htmlFor="room-code">Código de la sala</label>
-        <input
-          id="room-code"
-          value={roomCode}
-          onChange={(event) => setRoomCode(event.target.value.toUpperCase())}
-          placeholder="Ej. 4K7P2M"
-          maxLength={8}
-          style={{ padding: "0.75rem", fontSize: "1rem" }}
-        />
+        <div className="call-copy">
+          <p className="eyebrow">LLAMADA SEGURA</p>
+          <h1 id="call-title">
+            {inCall ? "Conectando con tu amigo" : "Habla sin complicaciones"}
+          </h1>
+          <p>
+            Audio directo, cancelación de eco y supresión de ruido integrada
+            en el navegador.
+          </p>
+        </div>
 
-        {state === "idle" || state === "ended" ? (
-          <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-            <button type="button" onClick={startCall}>
-              Crear llamada
+        <div className="room-panel">
+          <label htmlFor="room-code">Código de la llamada</label>
+          <div className="code-row">
+            <input
+              id="room-code"
+              value={roomCode}
+              onChange={(event) =>
+                setRoomCode(
+                  event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""),
+                )
+              }
+              placeholder="ABCD1234"
+              maxLength={8}
+              autoComplete="off"
+              disabled={inCall}
+            />
+            {roomCode && (
+              <button
+                type="button"
+                className="icon-button"
+                onClick={copyCode}
+                aria-label="Copiar código"
+                title="Copiar código"
+              >
+                Copiar
+              </button>
+            )}
+          </div>
+        </div>
+
+        {error && (
+          <p className="status error" role="alert">
+            {error}
+          </p>
+        )}
+
+        {!inCall ? (
+          <div className="actions">
+            <button type="button" className="primary" onClick={startCall} disabled={busy}>
+              {busy ? "Preparando..." : "Crear llamada"}
             </button>
-            <button type="button" onClick={joinCall}>
+            <button type="button" className="secondary" onClick={joinCall} disabled={busy}>
               Unirme
             </button>
           </div>
         ) : (
-          <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-            <button type="button" onClick={toggleMute}>
+          <div className="actions">
+            <button type="button" className="secondary" onClick={toggleMute}>
               {muted ? "Activar micrófono" : "Silenciar"}
             </button>
-            <button type="button" onClick={endCall}>
+            <button type="button" className="hangup" onClick={endCall}>
               Colgar
             </button>
           </div>
         )}
-      </section>
 
-      {roomCode && state !== "idle" && (
-        <p>
-          Comparte el código: <strong>{roomCode}</strong>
+        <p className={`connection-state ${state}`}>
+          <span aria-hidden="true" />
+          {state === "connected"
+            ? "Llamada conectada"
+            : state === "joined"
+              ? "Unido a la llamada"
+              : state === "calling"
+                ? "Esperando a tu amigo"
+                : "Listo para llamar"}
         </p>
-      )}
-      {error && <p role="alert">{error}</p>}
 
-      <audio ref={remoteAudioRef} autoPlay />
+        <audio ref={remoteAudioRef} autoPlay />
+      </section>
     </main>
   );
 }

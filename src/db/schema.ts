@@ -16,6 +16,7 @@ export const callRooms = pgTable("call_rooms", {
   offerCandidates: jsonb("offer_candidates").$type<string[]>().default([]).notNull(),
   answerCandidates: jsonb("answer_candidates").$type<string[]>().default([]).notNull(),
   status: text("status").notNull().default("waiting"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
