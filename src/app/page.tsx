@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+
+import { authClient } from "@/lib/auth-client";
 
 type CallState = "idle" | "calling" | "joined" | "connected" | "ended";
 
@@ -10,6 +13,8 @@ export default function Home() {
   const [error, setError] = useState("");
   const [muted, setMuted] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { data: session, isPending: isSessionPending } =
+    authClient.useSession();
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -267,6 +272,15 @@ export default function Home() {
         <header className="brand">
           <span className="brand-mark" aria-hidden="true">L</span>
           <span>LIBRECORD</span>
+          <nav className="account-link">
+            {isSessionPending ? (
+              <span>Cargando</span>
+            ) : session?.user ? (
+              <Link href="/profile">{session.user.name || "Perfil"}</Link>
+            ) : (
+              <Link href="/login">Entrar</Link>
+            )}
+          </nav>
         </header>
 
         <div className="call-copy">
