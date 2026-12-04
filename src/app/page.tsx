@@ -322,6 +322,13 @@ export default function Home() {
               </button>
             )}
           </div>
+
+          <nav className="module-links" aria-label="Módulos">
+            <Link href="/files">Archivos</Link>
+            <Link href="/transfer">Transferir</Link>
+            <Link href="/watch">Watch</Link>
+            <Link href="/browser">Navegador</Link>
+          </nav>
         </div>
 
         {error && (

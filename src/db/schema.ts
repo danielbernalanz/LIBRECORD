@@ -113,6 +113,25 @@ export const transferSessions = pgTable("transfer_sessions", {
     .notNull(),
 });
 
+export const watchRooms = pgTable("watch_rooms", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  roomCode: text("room_code").notNull().unique(),
+  ownerId: uuid("owner_id").references(() => users.id, {
+    onDelete: "cascade",
+  }),
+  title: text("title").notNull().default("Sala Watch"),
+  sourceUrl: text("source_url"),
+  playbackTime: text("playback_time").notNull().default("0"),
+  isPlaying: boolean("is_playing").notNull().default(false),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
 export const callRooms = pgTable("call_rooms", {
   id: uuid("id").defaultRandom().primaryKey(),
   roomCode: text("room_code").notNull().unique(),

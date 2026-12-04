@@ -90,3 +90,16 @@ y una capa de escritorio futura.
 
 La ejecución seguirá el mismo orden anterior. Las dependencias entre fases se
 registran como trabajo operativo y cada fase se valida antes de continuar.
+
+## Estado de ejecución
+
+- Fundación: completada.
+- Identidad: completada.
+- Almacenamiento: métadatos y adaptador preparado.
+- Transferencias: WebRTC P2P implementado.
+- Voz: WebRTC implementado.
+- Watch: salas y sincronización implementadas.
+- Navegador: navegación básica implementada.
+- Escritorio: shell Tauri preparado.
+- Tiempo real: implementación inicial por polling compatible con Vercel.
+- Calidad: CI y validaciones locales activas.
