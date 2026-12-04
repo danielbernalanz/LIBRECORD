@@ -70,6 +70,26 @@ export const verifications = pgTable("verification", {
     .notNull(),
 });
 
+export const storedFiles = pgTable("stored_files", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: uuid("owner_id").notNull().references(() => users.id, {
+    onDelete: "cascade",
+  }),
+  name: text("name").notNull(),
+  mimeType: text("mime_type").notNull(),
+  sizeBytes: text("size_bytes").notNull(),
+  storageProvider: text("storage_provider").notNull().default("pending"),
+  storageKey: text("storage_key"),
+  visibility: text("visibility").notNull().default("private"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
 export const callRooms = pgTable("call_rooms", {
   id: uuid("id").defaultRandom().primaryKey(),
   roomCode: text("room_code").notNull().unique(),
