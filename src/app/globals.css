@@ -382,6 +382,21 @@ input {
     font-size: 12px;
   }
 
+  .progress-track {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--line);
+  }
+
+  .progress-track span {
+    height: 100%;
+    display: block;
+    border-radius: 999px;
+    background: var(--violet);
+    transition: width 120ms ease;
+  }
+
   .call-card {
     min-height: 100vh;
     border: 0;

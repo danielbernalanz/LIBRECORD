@@ -90,6 +90,29 @@ export const storedFiles = pgTable("stored_files", {
     .notNull(),
 });
 
+export const transferSessions = pgTable("transfer_sessions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  transferCode: text("transfer_code").notNull().unique(),
+  ownerId: uuid("owner_id").references(() => users.id, {
+    onDelete: "cascade",
+  }),
+  fileName: text("file_name"),
+  mimeType: text("mime_type"),
+  fileSizeBytes: text("file_size_bytes"),
+  offerSdp: text("offer_sdp"),
+  answerSdp: text("answer_sdp"),
+  offerCandidates: jsonb("offer_candidates").$type<string[]>().default([]).notNull(),
+  answerCandidates: jsonb("answer_candidates").$type<string[]>().default([]).notNull(),
+  status: text("status").notNull().default("waiting"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
 export const callRooms = pgTable("call_rooms", {
   id: uuid("id").defaultRandom().primaryKey(),
   roomCode: text("room_code").notNull().unique(),
